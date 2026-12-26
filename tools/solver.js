@@ -75,9 +75,7 @@ class GenericSolver {
                 stability = 0;
             } else {
                 ++stability;
-                
             }
-
         }
 
         return [bestPlaintext, bestScore, bestKey];
@@ -110,8 +108,19 @@ class GenericSolver {
     }
 }
 
-class SubstitutionSolver extends GenericSolver {
 
+class SubstitutionSolver extends GenericSolver {
+    randomKey() {
+
+    }
+
+    mutateKey(key) {
+        
+    }
+
+    decrypt(key) {
+
+    }
 }
 
 
@@ -152,5 +161,28 @@ class VigenereSolver extends GenericSolver {
             plaintext.push(GenericSolver.ALPHABET[newChar]);
         }
         return plaintext;
+    }
+}
+
+
+class HillSolver extends GenericSolver {
+    randomKey() {
+        return Array.from({length: 4}, () => Math.floor(Math.random() * GenericSolver.ALPHABET.length));
+    }
+
+    mutateKey(key) {
+        
+    }
+
+    decrypt(key) {
+        const ans = [];
+        for (let i = 0; i < cipherFilter.length; i += 2) {
+            const x = alpha.indexOf(cipherFilter[i]);
+            const y = alpha.indexOf(cipherFilter[i + 1]);
+            for (let j = 0; j < 2; j++) {
+                ans.push(alpha[(key[2 * j] * x + key[2 * j + 1] * y) % GenericSolver.ALPHABET.length]);
+            }
+        }
+        return ans;
     }
 }

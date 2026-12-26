@@ -2,16 +2,17 @@ import { trigrams } from "./trigrams.js";
 
 class GenericSolver {
     static TRIGRAM_LENGTH = 3;
+    static ALPHABET = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 
-    constructor(iterations, stable, ciphertext) {
+    constructor(iterations, patience, ciphertext) {
         if (new.target === GenericSolver) {
             throw new TypeError("GenericSolver is abstract.");
         }
 
         // the number of times to repeat the algorithm
         this.iterations = iterations;
-        // the number of times for the key not to change
-        this.stable = stable;
+        // stop after this many consecutive passes with no improvement
+        this.patience = patience;
 
         this.ciphertext = ciphertext;
     }
@@ -29,11 +30,9 @@ class GenericSolver {
     }
 
     /* Returns a list of changed keys, of which we will pick the best. */
-    modifyKey(key) {
-        throw new Error(`${this.constructor.name} must implement modifyKey()`);
+    mutateKey(key) {
+        throw new Error(`${this.constructor.name} must implement mutateKey()`);
     }
-
-
 
     /* DEFAULT IMPLEMENTATIONS */
 
@@ -42,7 +41,7 @@ class GenericSolver {
         let total = 0;
         // adds the score for each sliding trigram defined in trigrams.js
         for (let i = 0; i <= text.length - GenericSolver.TRIGRAM_LENGTH; ++i) {
-            total += trigrams[text.slice(i, i + GenericSolver.TRIGRAM_LENGTH).join("")];
+            total += trigrams[text.slice(i, i + GenericSolver.TRIGRAM_LENGTH).join("")] ?? 0;
         }
         return total;
     }
@@ -55,11 +54,11 @@ class GenericSolver {
         let bestPlaintext = this.decrypt(bestKey);
         let bestScore = this.fitness(bestPlaintext);
 
-        while (stability < this.stable) {
+        while (stability < this.patience) {
             const previousScore = bestScore;
 
             // attempts to modify the key and pick the best one
-            for (const key of this.modifyKey(bestKey)) {
+            for (const key of this.mutateKey(bestKey)) {
                 let plaintext = this.decrypt(key);
                 let score = this.fitness(plaintext);
 
@@ -117,14 +116,41 @@ class SubstitutionSolver extends GenericSolver {
 
 
 class VigenereSolver extends GenericSolver {
-    decrypt(key, ciphertext) {
+    constructor(iterations, patience, ciphertext, keyLen) {
+        super(iterations, patience, ciphertext);
+        this.keyLen = keyLen;
+    }
+
+    randomKey() {
+        return Array.from({ length: this.keyLen }, () =>
+            GenericSolver.ALPHABET[Math.floor(Math.random() * GenericSolver.ALPHABET.length)]
+        );
+    }
+
+    mutateKey(key) {
+        // we will try using all 26 characters at this index
+        let index = Math.floor(Math.random() * this.keyLen);
+        let keys = [];
+
+        for (let c = 0; c < GenericSolver.ALPHABET.length; ++c) {
+            let keyCopy = [...key];
+            keyCopy[index] = GenericSolver.ALPHABET[c];
+            keys.push(keyCopy);
+        }
+
+        return keys;
+    }
+
+    decrypt(key) {
         let plaintext = [];
-        for (let i = 0; i < cipherLen; ++i) {
-            let newChar = (ciphertext[i].charCodeAt(0) - key[i % keyLen].charCodeAt(0) + 26) % 26;
-            plaintext.push(alpha[newChar]);
+        for (let i = 0; i < this.ciphertext.length; ++i) {
+            // subtracts key char from ciphertext char and wraps around
+            let newChar = (this.ciphertext[i].charCodeAt(0)
+                - key[i % key.length].charCodeAt(0)
+                + GenericSolver.ALPHABET.length
+                ) % GenericSolver.ALPHABET.length;
+            plaintext.push(GenericSolver.ALPHABET[newChar]);
         }
         return plaintext;
     }
-
-
 }

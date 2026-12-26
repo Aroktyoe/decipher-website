@@ -1,7 +1,13 @@
+import { trigrams } from "./trigrams.js";
+
 class GenericSolver {
     static TRIGRAM_LENGTH = 3;
 
     constructor(iterations, stable, ciphertext) {
+        if (new.target === GenericSolver) {
+            throw new TypeError("GenericSolver is abstract.");
+        }
+
         // the number of times to repeat the algorithm
         this.iterations = iterations;
         // the number of times for the key not to change
@@ -67,18 +73,15 @@ class GenericSolver {
 
             // checks if we have modified the key (via score)
             if (bestScore > previousScore) {
-                ++stability;
-            } else {
                 stability = 0;
+            } else {
+                ++stability;
+                
             }
 
         }
 
-        return {
-            plaintext: bestPlaintext,
-            score: bestScore,
-            key: bestKey
-        };
+        return [bestPlaintext, bestScore, bestKey];
     }
 
     /* This will return the best answer after n iterations. */

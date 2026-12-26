@@ -1,4 +1,4 @@
-const trigrams = {
+export const trigrams = {
   "THE":77534223,
   "AND":30997177,
   "ING":30679488,
@@ -17575,4 +17575,4 @@ const trigrams = {
   "XZQ":1,
   "ZQV":1,
   "ZWQ":1
-}
+};

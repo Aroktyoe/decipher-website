@@ -14,7 +14,7 @@ class GenericSolver {
         // stop after this many consecutive passes with no improvement
         this.patience = patience;
 
-        this.ciphertext = ciphertext;
+        this.ciphertext = this.cleanCiphertext(ciphertext);
     }
 
     /* ABSTRACT METHODS */
@@ -35,6 +35,11 @@ class GenericSolver {
     }
 
     /* DEFAULT IMPLEMENTATIONS */
+
+    /* Uppercases the text and removes non-alphabetic characters. */
+    cleanCiphertext(text) {
+        return text.toUpperCase().replace(/[^A-Z]/g, "");
+    }
 
     /* Scores a potential solution (the higher the better.) */
     fitness(text) {
@@ -154,8 +159,8 @@ class VigenereSolver extends GenericSolver {
         let plaintext = [];
         for (let i = 0; i < this.ciphertext.length; ++i) {
             // subtracts key char from ciphertext char and wraps around
-            let newChar = (this.ciphertext[i].charCodeAt(0)
-                - key[i % key.length].charCodeAt(0)
+            let newChar = (this.ciphertext[i].charCodeAt()
+                - key[i % key.length].charCodeAt()
                 + GenericSolver.ALPHABET.length
                 ) % GenericSolver.ALPHABET.length;
             plaintext.push(GenericSolver.ALPHABET[newChar]);
@@ -171,16 +176,16 @@ class HillSolver extends GenericSolver {
     }
 
     mutateKey(key) {
-        
+
     }
 
     decrypt(key) {
         const ans = [];
-        for (let i = 0; i < cipherFilter.length; i += 2) {
-            const x = alpha.indexOf(cipherFilter[i]);
-            const y = alpha.indexOf(cipherFilter[i + 1]);
+        for (let i = 0; i < this.ciphertext.length; i += 2) {
+            const x = this.ciphertext[i].charCodeAt();
+            const y = this.ciphertext[i + 1].charCodeAt();
             for (let j = 0; j < 2; j++) {
-                ans.push(alpha[(key[2 * j] * x + key[2 * j + 1] * y) % GenericSolver.ALPHABET.length]);
+                ans.push(GenericSolver.ALPHABET[(key[2 * j] * x + key[2 * j + 1] * y) % GenericSolver.ALPHABET.length]);
             }
         }
         return ans;

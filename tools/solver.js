@@ -210,26 +210,3 @@ export class VigenereSolver extends GenericSolver {
         return plaintext;
     }
 }
-
-
-class HillSolver extends GenericSolver {
-    randomKey() {
-        return Array.from({length: 4}, () => Math.floor(Math.random() * ALPHABET.length));
-    }
-
-    mutateKey(key) {
-
-    }
-
-    decrypt(key) {
-        const ans = [];
-        for (let i = 0; i < this.ciphertext.length; i += 2) {
-            const x = this.fromAlphabet(this.ciphertext[i]);
-            const y = this.fromAlphabet(this.ciphertext[i + 1]);
-            for (let j = 0; j < 2; j++) {
-                ans.push(this.toAlphabet((key[2 * j] * x + key[2 * j + 1] * y) % ALPHABET.length));
-            }
-        }
-        return ans;
-    }
-}

@@ -129,15 +129,33 @@ class GenericSolver {
 
 class SubstitutionSolver extends GenericSolver {
     randomKey() {
-
+        const key = [...ALPHABET];
+        for (let i = ALPHABET.length - 1; i > 0; --i) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [key[i], key[j]] = [key[j], key[i]];
+        }
+        return key;
     }
 
     mutateKey(key) {
-        
+        const index = Math.floor(Math.random() * key.length);
+        const keys = [];
+
+        for (let j = 0; j < ALPHABET.length; ++j) {
+            const keyCopy = [...key];
+            [keyCopy[index], keyCopy[j]] = [keyCopy[j], keyCopy[index]];
+            keys.push(keyCopy);
+        }
+
+        return keys;
     }
 
     decrypt(key) {
-
+        const plaintext = [];
+        for (let i = 0; i < this.ciphertext.length; ++i) {
+            plaintext.push(key[this.fromAlphabet(this.ciphertext[i])]);
+        }
+        return plaintext;
     }
 }
 
@@ -156,11 +174,11 @@ class VigenereSolver extends GenericSolver {
 
     mutateKey(key) {
         // we will try using all 26 characters at this index
-        let index = Math.floor(Math.random() * this.keyLen);
-        let keys = [];
+        const index = Math.floor(Math.random() * key.length);
+        const keys = [];
 
         for (let c = 0; c < ALPHABET.length; ++c) {
-            let keyCopy = [...key];
+            const keyCopy = [...key];
             keyCopy[index] = this.toAlphabet(c);
             keys.push(keyCopy);
         }
@@ -169,7 +187,7 @@ class VigenereSolver extends GenericSolver {
     }
 
     decrypt(key) {
-        let plaintext = [];
+        const plaintext = [];
         for (let i = 0; i < this.ciphertext.length; ++i) {
             // subtracts key char from ciphertext char and wraps around
             let newChar = (this.fromAlphabet(this.ciphertext[i])

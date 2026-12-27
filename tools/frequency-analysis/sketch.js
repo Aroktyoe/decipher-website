@@ -60,8 +60,10 @@ function updateCipher() {
     }
   }
 
+  // only counts letters, to match the English distribution
+  const letterCount = occurences.reduce((a, b) => a + b, 0);
   for (let i of occurences) {
-    percentages.push(parseFloat(((i / ciphertext.length) * 100).toFixed(2)));
+    percentages.push(parseFloat(((i / letterCount) * 100).toFixed(2)));
   }
 }
 
@@ -80,13 +82,12 @@ function drawLines() {
 
 function setup() {
   input = createInput(samples[Math.floor(Math.random()*3)]);
-  input.style("z-index", "10");
-  input.style("position", "absolute"); 
+  // places the input above the canvas
+  input.parent(document.querySelector("main"));
+  input.style("order", "-1");
   input.style("font-size", "20px");
   input.style("padding", "6px");
-  input.style("width", "100%");
-  input.style("margin-top", "110px");
-  input.style("margin-left", "500px");
+  input.style("margin-bottom", "20px");
 }
 
 function draw() {
@@ -95,8 +96,7 @@ function draw() {
   createCanvas(canvasWidth, canvasHeight);
   background(30);
 
-  input.position(windowHeight / 100, windowHeight / 100);
-  input.size(canvasWidth * 0.98);
+  input.size(canvasWidth);
 
   textSize(canvasWidth / 75);
 

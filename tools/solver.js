@@ -1,4 +1,4 @@
-import { TRIGRAMS, TRIGRAM_LENGTH, TRIGRAM_PENALTY } from "./trigrams.js";
+import { TRIGRAM_LENGTH, TRIGRAM_SCORES } from "./trigrams.js";
 
 const ALPHABET = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 
@@ -56,10 +56,18 @@ class GenericSolver {
 
     /* Scores a potential solution (the higher the better.) */
     fitness(text) {
+        if (text.length < TRIGRAM_LENGTH) return 0;
+
         let total = 0;
+        // the first two letters, as a base 26 number
+        let index = this.fromAlphabet(text[0]) * 26 + this.fromAlphabet(text[1]);
+
         // adds the log count of each sliding trigram
-        for (let i = 0; i <= text.length - TRIGRAM_LENGTH; ++i) {
-            total += TRIGRAMS[text.slice(i, i + TRIGRAM_LENGTH).join("")] ?? TRIGRAM_PENALTY;
+        for (let i = 2; i < text.length; ++i) {
+            // drops the oldest letter, then adds the next one
+            index = (index % (ALPHABET.length * ALPHABET.length))
+                    * ALPHABET.length + this.fromAlphabet(text[i]);
+            total += TRIGRAM_SCORES[index];
         }
         return total;
     }

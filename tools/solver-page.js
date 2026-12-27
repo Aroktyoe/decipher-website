@@ -2,11 +2,9 @@ import { TRIGRAM_LENGTH } from "./trigrams.js";
 
 const find = id => document.getElementById(id);
 
-/* Runs the callback once the browser has drawn the latest changes. */
-const afterPaint = callback => requestAnimationFrame(() => setTimeout(callback));
-
 /* Runs the given solver class whenever the page's Solve button is clicked. */
 export function setupSolverPage(Solver) {
+    const worker = new Worker(new URL("./solver-worker.js", import.meta.url), { type: "module" });
     const button = find("solve");
     const keyLenInput = find("key-length"); // only on the Vigenere page
 
@@ -28,19 +26,23 @@ export function setupSolverPage(Solver) {
 
         button.disabled = true;
         button.textContent = "Solving...";
-
-        // solve() blocks the page, so the button has to be drawn first
-        afterPaint(() => {
-            const { plaintext, key } = solver.solve();
-            find("plaintext").value = plaintext.join("");
-            find("key").value = key.join("");
-            find("results").hidden = false;
-
-            // clicks made during solve() arrive now, so ignore them before enabling the button
-            afterPaint(() => {
-                button.disabled = false;
-                button.textContent = "Solve";
-            });
-        });
+        worker.postMessage({ name: Solver.name, ciphertext: solver.ciphertext, keyLen });
     });
+
+    const finish = () => {
+        button.disabled = false;
+        button.textContent = "Solve";
+    };
+
+    worker.onmessage = ({ data: { plaintext, key } }) => {
+        find("plaintext").value = plaintext.join("");
+        find("key").value = key.join("");
+        find("results").hidden = false;
+        finish();
+    };
+
+    worker.onerror = () => {
+        find("message").textContent = "Something went wrong. Please refresh the page and try again.";
+        finish();
+    };
 }

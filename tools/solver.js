@@ -1,35 +1,35 @@
-import { trigrams } from "./trigrams.js";
+import { TRIGRAMS, TRIGRAM_LENGTH, TRIGRAM_PENALTY } from "./trigrams.js";
+
+ALPHABET = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 
 class GenericSolver {
-    static TRIGRAM_LENGTH = 3;
-    static ALPHABET = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 
-    constructor(iterations, patience, ciphertext) {
+    constructor(ciphertext, patience, iterations) {
         if (new.target === GenericSolver) {
             throw new TypeError("GenericSolver is abstract.");
         }
+        
+        this.ciphertext = this.cleanCiphertext(ciphertext);
 
-        // the number of times to repeat the algorithm
-        this.iterations = iterations;
         // stop after this many consecutive passes with no improvement
         this.patience = patience;
-
-        this.ciphertext = this.cleanCiphertext(ciphertext);
+        // the number of times to repeat the algorithm
+        this.iterations = iterations;
     }
 
     /* ABSTRACT METHODS */
 
-    /* Abstract: given a key, will give the plaintext. */
+    /* Abstract: Given a key, will give the plaintext. */
     decrypt(key) {
         throw new Error(`${this.constructor.name} must implement decrypt()`);
     }
 
-    /* This is the starting point that we improve from. */
+    /* Abstract: This is the starting point that we improve from. */
     randomKey() {
         throw new Error(`${this.constructor.name} must implement randomKey()`);
     }
 
-    /* Returns a list of changed keys, of which we will pick the best. */
+    /* Abstract: Returns a list of changed keys, of which we will pick the best. */
     mutateKey(key) {
         throw new Error(`${this.constructor.name} must implement mutateKey()`);
     }
@@ -44,9 +44,9 @@ class GenericSolver {
     /* Scores a potential solution (the higher the better.) */
     fitness(text) {
         let total = 0;
-        // adds the score for each sliding trigram defined in trigrams.js
-        for (let i = 0; i <= text.length - GenericSolver.TRIGRAM_LENGTH; ++i) {
-            total += trigrams[text.slice(i, i + GenericSolver.TRIGRAM_LENGTH).join("")] ?? 0;
+        // adds the log probability of each sliding trigram
+        for (let i = 0; i <= text.length - TRIGRAM_LENGTH; ++i) {
+            total += TRIGRAMS[text.slice(i, i + TRIGRAM_LENGTH).join("")] ?? TRIGRAM_PENALTY;
         }
         return total;
     }
@@ -90,7 +90,7 @@ class GenericSolver {
     solve() {
         // these will track the best solution as a triple
         let bestPlaintext = null;
-        let bestScore = 0;
+        let bestScore = -Infinity;
         let bestKey = null;
 
         // runs the alg iteration times to avoid local maximums
@@ -130,14 +130,14 @@ class SubstitutionSolver extends GenericSolver {
 
 
 class VigenereSolver extends GenericSolver {
-    constructor(iterations, patience, ciphertext, keyLen) {
-        super(iterations, patience, ciphertext);
+    constructor(ciphertext, patience, iterations, keyLen) {
+        super(ciphertext, patience, iterations);
         this.keyLen = keyLen;
     }
 
     randomKey() {
         return Array.from({ length: this.keyLen }, () =>
-            GenericSolver.ALPHABET[Math.floor(Math.random() * GenericSolver.ALPHABET.length)]
+            ALPHABET[Math.floor(Math.random() * ALPHABET.length)]
         );
     }
 
@@ -146,9 +146,9 @@ class VigenereSolver extends GenericSolver {
         let index = Math.floor(Math.random() * this.keyLen);
         let keys = [];
 
-        for (let c = 0; c < GenericSolver.ALPHABET.length; ++c) {
+        for (let c = 0; c < ALPHABET.length; ++c) {
             let keyCopy = [...key];
-            keyCopy[index] = GenericSolver.ALPHABET[c];
+            keyCopy[index] = ALPHABET[c];
             keys.push(keyCopy);
         }
 
@@ -161,9 +161,8 @@ class VigenereSolver extends GenericSolver {
             // subtracts key char from ciphertext char and wraps around
             let newChar = (this.ciphertext[i].charCodeAt()
                 - key[i % key.length].charCodeAt()
-                + GenericSolver.ALPHABET.length
-                ) % GenericSolver.ALPHABET.length;
-            plaintext.push(GenericSolver.ALPHABET[newChar]);
+                + ALPHABET.length) % ALPHABET.length;
+            plaintext.push(ALPHABET[newChar]);
         }
         return plaintext;
     }
@@ -172,7 +171,7 @@ class VigenereSolver extends GenericSolver {
 
 class HillSolver extends GenericSolver {
     randomKey() {
-        return Array.from({length: 4}, () => Math.floor(Math.random() * GenericSolver.ALPHABET.length));
+        return Array.from({length: 4}, () => Math.floor(Math.random() * ALPHABET.length));
     }
 
     mutateKey(key) {
@@ -185,7 +184,7 @@ class HillSolver extends GenericSolver {
             const x = this.ciphertext[i].charCodeAt();
             const y = this.ciphertext[i + 1].charCodeAt();
             for (let j = 0; j < 2; j++) {
-                ans.push(GenericSolver.ALPHABET[(key[2 * j] * x + key[2 * j + 1] * y) % GenericSolver.ALPHABET.length]);
+                ans.push(ALPHABET[(key[2 * j] * x + key[2 * j + 1] * y) % ALPHABET.length]);
             }
         }
         return ans;

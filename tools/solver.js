@@ -135,7 +135,11 @@ class GenericSolver {
 }
 
 
-class SubstitutionSolver extends GenericSolver {
+export class SubstitutionSolver extends GenericSolver {
+    constructor(ciphertext) {
+        super(ciphertext, 25, 25)
+    }
+
     randomKey() {
         const key = [...ALPHABET];
         for (let i = ALPHABET.length - 1; i > 0; --i) {
@@ -168,9 +172,9 @@ class SubstitutionSolver extends GenericSolver {
 }
 
 
-class VigenereSolver extends GenericSolver {
-    constructor(ciphertext, patience, iterations, keyLen) {
-        super(ciphertext, patience, iterations);
+export class VigenereSolver extends GenericSolver {
+    constructor(ciphertext, keyLen) {
+        super(ciphertext, 50, 10);
         this.keyLen = keyLen;
     }
 

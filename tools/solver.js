@@ -1,9 +1,8 @@
 import { TRIGRAMS, TRIGRAM_LENGTH, TRIGRAM_PENALTY } from "./trigrams.js";
 
-ALPHABET = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+const ALPHABET = Array.from("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
 
 class GenericSolver {
-
     constructor(ciphertext, patience, iterations) {
         if (new.target === GenericSolver) {
             throw new TypeError("GenericSolver is abstract.");
@@ -36,15 +35,29 @@ class GenericSolver {
 
     /* DEFAULT IMPLEMENTATIONS */
 
+    // Helpers
+
+    /* Converts 0..25 -> A..Z */
+    toAlphabet(num) {
+        return ALPHABET[num];
+    }
+
+    /* Converts A..Z -> 0..25 */
+    fromAlphabet(char) {
+        return char.charCodeAt() - "A".charCodeAt();
+    }
+
     /* Uppercases the text and removes non-alphabetic characters. */
     cleanCiphertext(text) {
         return text.toUpperCase().replace(/[^A-Z]/g, "");
     }
 
+    // Main Functions
+
     /* Scores a potential solution (the higher the better.) */
     fitness(text) {
         let total = 0;
-        // adds the log probability of each sliding trigram
+        // adds the log count of each sliding trigram
         for (let i = 0; i <= text.length - TRIGRAM_LENGTH; ++i) {
             total += TRIGRAMS[text.slice(i, i + TRIGRAM_LENGTH).join("")] ?? TRIGRAM_PENALTY;
         }
@@ -137,7 +150,7 @@ class VigenereSolver extends GenericSolver {
 
     randomKey() {
         return Array.from({ length: this.keyLen }, () =>
-            ALPHABET[Math.floor(Math.random() * ALPHABET.length)]
+            this.toAlphabet(Math.floor(Math.random() * ALPHABET.length))
         );
     }
 
@@ -148,7 +161,7 @@ class VigenereSolver extends GenericSolver {
 
         for (let c = 0; c < ALPHABET.length; ++c) {
             let keyCopy = [...key];
-            keyCopy[index] = ALPHABET[c];
+            keyCopy[index] = this.toAlphabet(c);
             keys.push(keyCopy);
         }
 
@@ -159,10 +172,10 @@ class VigenereSolver extends GenericSolver {
         let plaintext = [];
         for (let i = 0; i < this.ciphertext.length; ++i) {
             // subtracts key char from ciphertext char and wraps around
-            let newChar = (this.ciphertext[i].charCodeAt()
-                - key[i % key.length].charCodeAt()
+            let newChar = (this.fromAlphabet(this.ciphertext[i])
+                - this.fromAlphabet(key[i % key.length])
                 + ALPHABET.length) % ALPHABET.length;
-            plaintext.push(ALPHABET[newChar]);
+            plaintext.push(this.toAlphabet(newChar));
         }
         return plaintext;
     }
@@ -181,10 +194,10 @@ class HillSolver extends GenericSolver {
     decrypt(key) {
         const ans = [];
         for (let i = 0; i < this.ciphertext.length; i += 2) {
-            const x = this.ciphertext[i].charCodeAt();
-            const y = this.ciphertext[i + 1].charCodeAt();
+            const x = this.fromAlphabet(this.ciphertext[i]);
+            const y = this.fromAlphabet(this.ciphertext[i + 1]);
             for (let j = 0; j < 2; j++) {
-                ans.push(ALPHABET[(key[2 * j] * x + key[2 * j + 1] * y) % ALPHABET.length]);
+                ans.push(this.toAlphabet((key[2 * j] * x + key[2 * j + 1] * y) % ALPHABET.length));
             }
         }
         return ans;
